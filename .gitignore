@@ -162,3 +162,5 @@ cython_debug/
 *.interp
 src/lexer/MiniJavaLexer.py
 *.tokens
+src/parser/MiniJavaParser.py
+src/parser/MiniJavaParserListener.py
