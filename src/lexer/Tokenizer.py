@@ -1,10 +1,13 @@
 from antlr4 import InputStream, CommonTokenStream
 from .MiniJavaLexer import MiniJavaLexer
 
-def tokenize_code(code):
+def tokenize_code(code, return_stream=False):
     input_stream = InputStream(code)
     lexer = MiniJavaLexer(input_stream)
     token_stream = CommonTokenStream(lexer)
+    if return_stream:
+        return token_stream  # this is what MiniJavaParser expects
+
     token_stream.fill()
     tokens = []
     for token in token_stream.tokens:

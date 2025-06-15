@@ -1,4 +1,4 @@
-# from src.lexer import Tokenizer
-from test import lexer
+from test import lexer, parser
 
 lexer.run_all_tests()
+parser.run_all_tests()
