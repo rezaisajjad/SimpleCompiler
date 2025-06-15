@@ -14,7 +14,6 @@ def test_parser(code):
 
     # Optional: check if parse_tree is of expected type
     # Example: isinstance(parse_tree, ASTNode) or dict, etc., depending on your implementation
-    print(parse_tree.toStringTree())
     print("Parsing successful.")
 
 
