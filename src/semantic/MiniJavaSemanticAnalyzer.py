@@ -8,6 +8,9 @@ class Type:
 
     def __eq__(self, other):
         return isinstance(other, Type) and self.name == other.name
+    
+    def __hash__(self):
+        return hash(self.name)
 
     def __repr__(self):
         return self.name
@@ -54,10 +57,12 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         self.current_scope()[name] = typ
 
     def resolve_var(self, name):
+            # Check local scopes first
         for scope in reversed(self.scopes):
             if name in scope:
                 return scope[name]
-        if self.current_method is None and self.current_class:  # Only allow field access if we're in class-level context
+        # If not found, check current class fields (including inheritance)
+        if self.current_class:
             return self.resolve_field(self.current_class, name)
         raise Exception(f"Variable '{name}' not declared")
 
@@ -151,7 +156,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
 
         for var_decl in ctx.varDeclaration():
             var_type = self.visit(var_decl.miniType())
-            var_name = var_decl.identifier(0).getText()
+            var_name = var_decl.identifier().getText()
             if var_name in class_info.fields:
                 raise Exception(f"Duplicate field '{var_name}' in class '{class_name}'")
             class_info.fields[var_name] = var_type
@@ -260,6 +265,11 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 raise Exception("Only int[] can be indexed")
             if self.visit(ctx.expression(0)) != INT or self.visit(ctx.expression(1)) != INT:
                 raise Exception("Invalid types in array assignment")
+        elif ctx.expression() and ctx.SEMI():
+            # Just visit the expression, for method calls or similar
+            self.visit(ctx.expression(0))
+        else:
+            raise Exception(f"Unknown statement: {ctx.getText()}")
 
 
     def visitVarDeclaration(self, ctx: MiniJavaParser.VarDeclarationContext):
@@ -306,7 +316,6 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         if ctx.op and ctx.op.text in {"+", "-"}:
             left_type = self.visit(ctx.additiveExpression())
             right_type = self.visit(ctx.multiplicativeExpression())
-            # print(ctx.multiplicativeExpression().getText())
             if left_type != INT or right_type != INT:
                 raise Exception(f"Arithmetic operator '{ctx.op.text}' requires int operands")
             return INT
@@ -332,8 +341,17 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         else:
             return self.visit(ctx.primaryExpression())
 
-    def visitPrimaryExpression(self, ctx):
-        print(ctx.getText())
+    def visitPrimaryExpression(self, ctx: MiniJavaParser.PrimaryExpressionContext):
+        # Start by evaluating the base expression
+        current_type = self.visit(ctx.baseExpression())
+
+        # Apply each postfix step in order
+        for postfix in ctx.postfix():
+            current_type = self.visitPostfix(postfix, current_type)
+
+        return current_type
+    
+    def visitBaseExpression(self, ctx: MiniJavaParser.BaseExpressionContext):
         if ctx.NUMBER():
             return INT
         elif ctx.TRUE() or ctx.FALSE():
@@ -341,46 +359,93 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         
         elif ctx.THIS():
             return Type(self.current_class.name)
-        elif ctx.NEW():
-            if ctx.INT():
-                size_type = self.visit(ctx.expression(0))
-                if size_type != INT:
-                    raise Exception("Array size must be int")
-                return INT_ARRAY
-            else:
-                class_name = ctx.identifier().getText()
-                if class_name not in self.class_table:
-                    raise Exception(f"Class '{class_name}' not declared")
-                return Type(class_name)
-        elif ctx.LPAREN():
-            return self.visit(ctx.expression(0))
-        elif ctx.primaryExpression() and ctx.LBRACK() and ctx.expression():
-            # Array access: expr[expr]
-            arr_type = self.visit(ctx.primaryExpression())
-            idx_type = self.visit(ctx.expression(0))
-            if arr_type != INT_ARRAY or idx_type != INT:
-                raise Exception("Array indexing requires int[] and int index")
+        elif ctx.NEW() and ctx.INT():
+            size_type = self.visit(ctx.expression())
+            if size_type != INT:
+                raise Exception("Array size must be int")
+            return INT_ARRAY
+        elif ctx.NEW() and ctx.identifier():
+            class_name = ctx.identifier().getText()
+            if class_name not in self.class_table:
+                raise Exception(f"Class '{class_name}' not declared")
+            return Type(class_name)
+        elif ctx.expression():
+            return self.visit(ctx.expression())
+        elif ctx.identifier():
+            name = ctx.identifier().getText()
+            return self.resolve_var(name)
+        else:
+            raise Exception(f"Unknown base expression: {ctx.getText()}")
+    
+    def visitPostfix(self, ctx: MiniJavaParser.PostfixContext, current_type):
+        if ctx.LBRACK():  # array access
+            if current_type != INT_ARRAY:
+                raise Exception("Only int[] can be indexed")
+            index_type = self.visit(ctx.expression(0))
+            if index_type != INT:
+                raise Exception("Array index must be int")
             return INT
-        elif ctx.primaryExpression() and ctx.DOT() and ctx.LENGTH():
-            # Array length
-            arr_type = self.visit(ctx.primaryExpression())
-            if arr_type != INT_ARRAY:
-                raise Exception(".length only allowed on int[]")
+
+        elif ctx.LENGTH():
+            if current_type != INT_ARRAY:
+                raise Exception("Only int[] has .length")
             return INT
-        elif ctx.primaryExpression() and ctx.DOT() and ctx.identifier() and ctx.LPAREN():
-            # Method call
-            obj_type = self.visit(ctx.primaryExpression())
+
+        elif ctx.LPAREN():  # method call
+            if not isinstance(current_type, Type) or current_type.name not in self.class_table:
+                raise Exception(f"'{current_type}' is not an object type")
+
+            class_info = self.class_table[current_type.name]
             method_name = ctx.identifier().getText()
-            method = self.resolve_method(self.class_table[obj_type.name], method_name)
+            method = self.resolve_method(class_info, method_name)
+
             args = ctx.expression()
             if len(args) != len(method.param_types):
-                raise Exception(f"Method '{method_name}' expects {len(method.param_types)} arguments, got {len(args)}")
+                raise Exception(f"Argument count mismatch in call to '{method_name}'")
+
             for i, arg in enumerate(args):
                 arg_type = self.visit(arg)
                 if arg_type != method.param_types[i]:
-                    raise Exception(f"Argument {i+1} of method '{method_name}' expects {method.param_types[i]}, got {arg_type}")
+                    raise Exception(f"Argument type mismatch for parameter {i+1} in '{method_name}'")
+
             return method.return_type
+
         elif ctx.identifier():
-            return self.resolve_var(ctx.identifier().getText())
-        else:
-            raise Exception(f"Unknown primary expression: {ctx.getText()}")
+            field_name = ctx.identifier().getText()
+            if not isinstance(current_type, Type) or current_type.name not in self.class_table:
+                raise Exception(f"'{current_type}' is not an object type")
+            class_info = self.class_table[current_type.name]
+            return self.resolve_field(class_info, field_name)
+
+        raise Exception(f"Unsupported postfix: {ctx.getText()}")
+    def print_symbol_table(self):
+        print("=== Symbol Table ===")
+        for class_name, class_info in self.class_table.items():
+            print(f"Class: {class_name}")
+            if class_info.super_class:
+                print(f"  Extends: {class_info.super_class.name}")
+            else:
+                print("  Extends: None")
+
+            print("  Fields:")
+            for field_name, field_type in class_info.fields.items():
+                print(f"    {field_name} : {field_type}")
+
+            print("  Methods:")
+            for method_name, method_sig in class_info.methods.items():
+                param_types_str = ', '.join(str(t) for t in method_sig.param_types)
+                print(f"    {method_name}({param_types_str}) -> {method_sig.return_type}")
+
+                # If you track local variables per method, for example:
+                local_vars = getattr(method_sig, 'local_vars', None)
+                if local_vars:
+                    print("      Local Variables:")
+                    for var_name, var_info in local_vars.items():
+                        var_type = var_info.get('type', 'Unknown')
+                        var_value = var_info.get('value', None)
+                        if var_value is not None:
+                            print(f"        {var_name} : {var_type} = {var_value}")
+                        else:
+                            print(f"        {var_name} : {var_type}")
+
+            print()

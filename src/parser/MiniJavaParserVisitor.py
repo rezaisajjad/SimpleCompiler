@@ -74,6 +74,16 @@ class MiniJavaParserVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by MiniJavaParser#baseExpression.
+    def visitBaseExpression(self, ctx:MiniJavaParser.BaseExpressionContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniJavaParser#postfix.
+    def visitPostfix(self, ctx:MiniJavaParser.PostfixContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by MiniJavaParser#identifier.
     def visitIdentifier(self, ctx:MiniJavaParser.IdentifierContext):
         return self.visitChildren(ctx)

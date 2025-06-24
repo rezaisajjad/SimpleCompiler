@@ -60,6 +60,7 @@ statement
     | DO statement WHILE LPAREN expression RPAREN SEMI
     | BREAK SEMI
     | CONTINUE SEMI
+    | expression SEMI
     ;
 
 expression
@@ -83,10 +84,10 @@ unaryExpression
     ;
 
 primaryExpression
-    : primaryExpression LBRACK expression RBRACK  
-    | primaryExpression DOT LENGTH               
-    | primaryExpression DOT identifier LPAREN (expression (COMMA expression)*)? RPAREN  
-    | NUMBER
+    : baseExpression (postfix)* ;
+
+baseExpression
+    : NUMBER
     | TRUE
     | FALSE
     | identifier
@@ -94,6 +95,13 @@ primaryExpression
     | NEW INT LBRACK expression RBRACK
     | NEW identifier LPAREN RPAREN
     | LPAREN expression RPAREN
+    ;
+
+postfix
+    : LBRACK expression RBRACK                               
+    | DOT LENGTH                                             
+    | DOT identifier                                        
+    | DOT identifier LPAREN (expression (COMMA expression)*)? RPAREN 
     ;
 
 
