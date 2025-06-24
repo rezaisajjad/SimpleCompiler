@@ -11,7 +11,11 @@ mainClass
     : PUBLIC CLASS identifier LBRACE
         PUBLIC STATIC VOID MAIN
         LPAREN STRINGTYPE LBRACK RBRACK identifier RPAREN
-        statement
+        LBRACE
+            mainMethodVarDeclaration*
+            statement*
+        RBRACE
+        varDeclaration* methodDeclaration*
       RBRACE
     ;
 
@@ -20,14 +24,16 @@ classDeclaration
         varDeclaration* methodDeclaration*
       RBRACE
     ;
-
+mainMethodVarDeclaration
+    : varDeclaration
+    ;
 varDeclaration
-    : type identifier SEMI
+    : miniType identifier SEMI
     ;
 
 methodDeclaration
-    : PUBLIC type identifier
-      LPAREN (type identifier (COMMA type identifier)*)? RPAREN
+    : PUBLIC miniType identifier
+      LPAREN (miniType identifier (COMMA miniType identifier)*)? RPAREN
       LBRACE
         varDeclaration*
         statement*
@@ -35,7 +41,7 @@ methodDeclaration
       RBRACE
     ;
 
-type
+miniType
     : INT LBRACK RBRACK
     | BOOLEAN
     | INT
@@ -48,7 +54,7 @@ statement
     | WHILE LPAREN expression RPAREN statement
     | PRINTLN LPAREN expression RPAREN SEMI
     | identifier ASSIGN expression SEMI
-    | type identifier ASSIGN expression SEMI
+    | miniType identifier ASSIGN expression SEMI
     | identifier LBRACK expression RBRACK ASSIGN expression SEMI
     | FOR LPAREN (identifier ASSIGN expression)? SEMI expression? SEMI (identifier ASSIGN expression)? RPAREN statement
     | DO statement WHILE LPAREN expression RPAREN SEMI
@@ -57,10 +63,29 @@ statement
     ;
 
 expression
-    : expression op=(AND | OR | LT | GT | LTE | GTE | EQUAL | NOTEQUAL | PLUS | MINUS | STAR | DIV | MOD) expression
-    | expression LBRACK expression RBRACK
-    | expression DOT LENGTH
-    | expression DOT identifier LPAREN (expression (COMMA expression)*)? RPAREN
+    : expression op=(AND | OR | LT | GT | LTE | GTE | EQUAL | NOTEQUAL) expression
+    | additiveExpression
+    ;
+
+additiveExpression
+    : additiveExpression op=(PLUS | MINUS) multiplicativeExpression
+    | multiplicativeExpression
+    ;
+
+multiplicativeExpression
+    : multiplicativeExpression op=(STAR | DIV | MOD) unaryExpression
+    | unaryExpression
+    ;
+
+unaryExpression
+    : NOT unaryExpression
+    | primaryExpression
+    ;
+
+primaryExpression
+    : primaryExpression LBRACK expression RBRACK  
+    | primaryExpression DOT LENGTH               
+    | primaryExpression DOT identifier LPAREN (expression (COMMA expression)*)? RPAREN  
     | NUMBER
     | TRUE
     | FALSE
@@ -68,9 +93,9 @@ expression
     | THIS
     | NEW INT LBRACK expression RBRACK
     | NEW identifier LPAREN RPAREN
-    | NOT expression
     | LPAREN expression RPAREN
     ;
+
 
 identifier
     : IDENTIFIER

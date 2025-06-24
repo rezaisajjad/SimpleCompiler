@@ -1,4 +1,4 @@
-class Main {
+public class Main {
     public static void main(String[] args) {
         Calculator calc = new Calculator();
         int result = 2 + calc.add(4, calc.multiply(2, 4) / 2) * 4;

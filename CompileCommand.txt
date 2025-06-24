@@ -1,4 +1,4 @@
 lexer:
     java -jar antlr-4.13.2-complete.jar -Dlanguage=Python3 .\src\lexer\MiniJavaLexer.g4
 parser:
-    java -jar antlr-4.13.2-complete.jar -Dlanguage=Python3 -lib ./src/lexer ./src/parser/MiniJavaParser.g4
+    java -jar antlr-4.13.2-complete.jar -Dlanguage=Python3 -lib ./src/lexer ./src/parser/MiniJavaParser.g4 -visitor
