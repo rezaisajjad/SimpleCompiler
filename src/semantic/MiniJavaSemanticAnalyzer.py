@@ -1,6 +1,7 @@
 from src.parser.MiniJavaParserVisitor import MiniJavaParserVisitor
 from src.parser.MiniJavaParser import MiniJavaParser
 
+
 # --- Types ---
 class Type:
     def __init__(self, name):
@@ -8,17 +9,19 @@ class Type:
 
     def __eq__(self, other):
         return isinstance(other, Type) and self.name == other.name
-    
+
     def __hash__(self):
         return hash(self.name)
 
     def __repr__(self):
         return self.name
 
+
 INT = Type("int")
 BOOLEAN = Type("boolean")
 INT_ARRAY = Type("int[]")
 VOID = Type("void")
+
 
 # --- ClassInfo ---
 class MethodSignature:
@@ -26,12 +29,14 @@ class MethodSignature:
         self.return_type = return_type
         self.param_types = param_types
 
+
 class ClassInfo:
     def __init__(self, name, super_class=None):
         self.name = name
         self.super_class = super_class
         self.fields = {}
         self.methods = {}
+
 
 # --- Semantic Analyzer ---
 class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
@@ -57,7 +62,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         self.current_scope()[name] = typ
 
     def resolve_var(self, name):
-            # Check local scopes first
+        # Check local scopes first
         for scope in reversed(self.scopes):
             if name in scope:
                 return scope[name]
@@ -81,7 +86,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         raise Exception(f"Method '{name}' not found in class '{class_info.name}'")
 
     def visitProgram(self, ctx: MiniJavaParser.ProgramContext):
-         # --- Pass 1: Register all other classes ---
+        # --- Pass 1: Register all other classes ---
         for cls in ctx.classDeclaration():
             class_name = cls.identifier(0).getText()
             if cls.EXTENDS():
@@ -113,12 +118,13 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         self.push_scope()
 
         # Define argument (e.g., args) to main(String[] args)
-        arg_name = main_class.identifier(1).getText()  # You can change this if needed
+        # You can change this if needed
+        arg_name = main_class.identifier(1).getText()
         self.define_var(arg_name, Type("String[]"))
 
         # Visit varDeclarations inside main method body
         for var_decl in main_class.mainMethodVarDeclaration():
-            var_decl=var_decl.varDeclaration()
+            var_decl = var_decl.varDeclaration()
             self.visit(var_decl)
 
         # Visit statements inside main method
@@ -131,23 +137,26 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         # --- Handle class-level variables and methods in mainClass ---
         for var_decl in main_class.varDeclaration():  # <== we need to distinguish these
             self.visit(var_decl)
-            
 
         for method_decl in main_class.methodDeclaration():
             method_name = method_decl.identifier(0).getText()
             return_type = self.visit(method_decl.miniType(0))
-            param_types = [self.visit(method_decl.miniType(i)) for i in range(1, len(method_decl.miniType()))]
+            param_types = [
+                self.visit(method_decl.miniType(i))
+                for i in range(1, len(method_decl.miniType()))
+            ]
             if method_name in main_class_info.methods:
-                raise Exception(f"Duplicate method '{method_name}' in class '{main_name}'")
-            main_class_info.methods[method_name] = MethodSignature(return_type, param_types)
+                raise Exception(
+                    f"Duplicate method '{method_name}' in class '{main_name}'"
+                )
+            main_class_info.methods[method_name] = MethodSignature(
+                return_type, param_types
+            )
 
         for method_decl in main_class.methodDeclaration():
             self.visit(method_decl)
 
         self.current_class = None
-
-       
-        
 
     def visitClassDeclaration(self, ctx: MiniJavaParser.ClassDeclarationContext):
         class_name = ctx.identifier(0).getText()
@@ -168,7 +177,9 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             for i in range(1, len(method_decl.miniType())):
                 param_types.append(self.visit(method_decl.miniType(i)))
             if method_name in class_info.methods:
-                raise Exception(f"Method '{method_name}' already declared in class '{class_name}'")
+                raise Exception(
+                    f"Method '{method_name}' already declared in class '{class_name}'"
+                )
             class_info.methods[method_name] = MethodSignature(return_type, param_types)
 
         for method_decl in ctx.methodDeclaration():
@@ -225,7 +236,8 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         elif ctx.FOR():
             self.loop_depth += 1
             for expr in ctx.expression():
-                if expr: self.visit(expr)
+                if expr:
+                    self.visit(expr)
             self.visit(ctx.statement(0))
             self.loop_depth -= 1
         elif ctx.DO():
@@ -263,7 +275,10 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             arr_type = self.resolve_var(ctx.identifier(0).getText())
             if arr_type != INT_ARRAY:
                 raise Exception("Only int[] can be indexed")
-            if self.visit(ctx.expression(0)) != INT or self.visit(ctx.expression(1)) != INT:
+            if (
+                self.visit(ctx.expression(0)) != INT
+                or self.visit(ctx.expression(1)) != INT
+            ):
                 raise Exception("Invalid types in array assignment")
         elif ctx.expression() and ctx.SEMI():
             # Just visit the expression, for method calls or similar
@@ -271,17 +286,19 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         else:
             raise Exception(f"Unknown statement: {ctx.getText()}")
 
-
     def visitVarDeclaration(self, ctx: MiniJavaParser.VarDeclarationContext):
         var_type = self.visit(ctx.miniType())
         var_name = ctx.identifier().getText()
         # If we're at class scope (not inside a method)
         if self.current_method is None:
             if var_name in self.current_class.fields:
-                raise Exception(f"Duplicate field '{var_name}' in class '{self.current_class.name}'")
+                raise Exception(
+                    f"Duplicate field '{var_name}' in class '{self.current_class.name}'"
+                )
             self.current_class.fields[var_name] = var_type
         else:
             self.define_var(var_name, var_type)
+
     def visitMiniType(self, ctx: MiniJavaParser.MiniTypeContext):
         if ctx.INT() and ctx.LBRACK() and ctx.RBRACK():
             return INT_ARRAY
@@ -296,7 +313,6 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             return Type(class_name)
         else:
             raise Exception(f"Unknown type: {ctx.getText()}")
-
 
     def visitExpression(self, ctx):
         # This handles logical operators (AND, OR, etc.) at lowest precedence
@@ -317,7 +333,9 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             left_type = self.visit(ctx.additiveExpression())
             right_type = self.visit(ctx.multiplicativeExpression())
             if left_type != INT or right_type != INT:
-                raise Exception(f"Arithmetic operator '{ctx.op.text}' requires int operands")
+                raise Exception(
+                    f"Arithmetic operator '{ctx.op.text}' requires int operands"
+                )
             return INT
         else:
             return self.visit(ctx.multiplicativeExpression())
@@ -327,7 +345,9 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             left_type = self.visit(ctx.multiplicativeExpression())
             right_type = self.visit(ctx.unaryExpression())
             if left_type != INT or right_type != INT:
-                raise Exception(f"Arithmetic operator '{ctx.op.text}' requires int operands")
+                raise Exception(
+                    f"Arithmetic operator '{ctx.op.text}' requires int operands"
+                )
             return INT
         else:
             return self.visit(ctx.unaryExpression())
@@ -350,13 +370,13 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             current_type = self.visitPostfix(postfix, current_type)
 
         return current_type
-    
+
     def visitBaseExpression(self, ctx: MiniJavaParser.BaseExpressionContext):
         if ctx.NUMBER():
             return INT
         elif ctx.TRUE() or ctx.FALSE():
             return BOOLEAN
-        
+
         elif ctx.THIS():
             return Type(self.current_class.name)
         elif ctx.NEW() and ctx.INT():
@@ -376,7 +396,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             return self.resolve_var(name)
         else:
             raise Exception(f"Unknown base expression: {ctx.getText()}")
-    
+
     def visitPostfix(self, ctx: MiniJavaParser.PostfixContext, current_type):
         if ctx.LBRACK():  # array access
             if current_type != INT_ARRAY:
@@ -392,7 +412,10 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             return INT
 
         elif ctx.LPAREN():  # method call
-            if not isinstance(current_type, Type) or current_type.name not in self.class_table:
+            if (
+                not isinstance(current_type, Type)
+                or current_type.name not in self.class_table
+            ):
                 raise Exception(f"'{current_type}' is not an object type")
 
             class_info = self.class_table[current_type.name]
@@ -406,18 +429,24 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             for i, arg in enumerate(args):
                 arg_type = self.visit(arg)
                 if arg_type != method.param_types[i]:
-                    raise Exception(f"Argument type mismatch for parameter {i+1} in '{method_name}'")
+                    raise Exception(
+                        f"Argument type mismatch for parameter {i + 1} in '{method_name}'"
+                    )
 
             return method.return_type
 
         elif ctx.identifier():
             field_name = ctx.identifier().getText()
-            if not isinstance(current_type, Type) or current_type.name not in self.class_table:
+            if (
+                not isinstance(current_type, Type)
+                or current_type.name not in self.class_table
+            ):
                 raise Exception(f"'{current_type}' is not an object type")
             class_info = self.class_table[current_type.name]
             return self.resolve_field(class_info, field_name)
 
         raise Exception(f"Unsupported postfix: {ctx.getText()}")
+
     def print_symbol_table(self):
         print("=== Symbol Table ===")
         for class_name, class_info in self.class_table.items():
@@ -433,16 +462,18 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
 
             print("  Methods:")
             for method_name, method_sig in class_info.methods.items():
-                param_types_str = ', '.join(str(t) for t in method_sig.param_types)
-                print(f"    {method_name}({param_types_str}) -> {method_sig.return_type}")
+                param_types_str = ", ".join(str(t) for t in method_sig.param_types)
+                print(
+                    f"    {method_name}({param_types_str}) -> {method_sig.return_type}"
+                )
 
                 # If you track local variables per method, for example:
-                local_vars = getattr(method_sig, 'local_vars', None)
+                local_vars = getattr(method_sig, "local_vars", None)
                 if local_vars:
                     print("      Local Variables:")
                     for var_name, var_info in local_vars.items():
-                        var_type = var_info.get('type', 'Unknown')
-                        var_value = var_info.get('value', None)
+                        var_type = var_info.get("type", "Unknown")
+                        var_value = var_info.get("value", None)
                         if var_value is not None:
                             print(f"        {var_name} : {var_type} = {var_value}")
                         else:

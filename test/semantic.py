@@ -4,15 +4,22 @@ from src.lexer import Tokenizer
 from antlr4.tree.Trees import Trees
 from src.semantic import Semantic
 
+
 def test_parser(code):
     # Tokenize the code using your custom lexer
-    tokens = Tokenizer.tokenize_code(code,return_stream=True)
+    tokens = Tokenizer.tokenize_code(code, return_stream=True)
     # Parse the tokens
     parse_tree, parser = Parser.parse_code(tokens)
 
     # Basic sanity check on the parser output
     assert parse_tree is not None, "Parse tree should not be None"
-    Semantic.analyze_semantics(parse_tree)
+
+    try:
+        analyzer = Semantic.analyze_semantics(parse_tree)
+        print("✅ Semantic analysis completed successfully!")
+        analyzer.print_symbol_table()
+    except Exception as e:
+        print(f"❌ Semantic error: {e}")
 
 
 def run_all_tests():
