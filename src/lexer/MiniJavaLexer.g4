@@ -22,11 +22,11 @@ STATIC        : 'static';
 THIS          : 'this';
 VOID          : 'void';
 WHILE         : 'while';
-MAIN  		  : 'main';
 LENGTH        : 'length';
 TRUE          : 'true';
 FALSE         : 'false';
 STRINGTYPE    : 'String';
+SUPER         : 'super';
 
 
 

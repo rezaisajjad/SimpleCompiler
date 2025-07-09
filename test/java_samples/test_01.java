@@ -14,11 +14,11 @@ class Calculator extends Base {
     int offset;
     public int multiply(int a, int b) {
         int offset = 4;
-        this.set_offset();
+        this.set_offset(7);
         int z = a * b + this.offset;
         return 0;
     }
-    public int set_offset(){
+    public int set_offset(int z){
         offset=3;
         return 0;
     }

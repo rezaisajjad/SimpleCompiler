@@ -4,20 +4,9 @@ parser grammar MiniJavaParser;
 options { tokenVocab=MiniJavaLexer; }
 
 program
-    : mainClass (classDeclaration)* EOF
+    : (classDeclaration)* EOF
     ;
 
-mainClass
-    : PUBLIC CLASS identifier LBRACE
-        PUBLIC STATIC VOID MAIN
-        LPAREN STRINGTYPE LBRACK RBRACK identifier RPAREN
-        LBRACE
-            mainMethodVarDeclaration*
-            statement*
-        RBRACE
-        varDeclaration* methodDeclaration*
-      RBRACE
-    ;
 
 classDeclaration
     :(PUBLIC)? CLASS identifier (EXTENDS identifier)? LBRACE
@@ -32,12 +21,12 @@ varDeclaration
     ;
 
 methodDeclaration
-    : PUBLIC miniType identifier
+    : PUBLIC (STATIC)? miniType identifier
       LPAREN (miniType identifier (COMMA miniType identifier)*)? RPAREN
       LBRACE
         varDeclaration*
         statement*
-        'return' expression SEMI
+        ('return' expression SEMI)?
       RBRACE
     ;
 
@@ -46,6 +35,8 @@ miniType
     | BOOLEAN
     | INT
     | identifier
+    | VOID
+    | STRINGTYPE LBRACK RBRACK
     ;
 
 statement
@@ -55,6 +46,8 @@ statement
     | PRINTLN LPAREN expression RPAREN SEMI
     | identifier ASSIGN expression SEMI
     | miniType identifier ASSIGN expression SEMI
+    | varDeclaration
+    | primaryExpression ASSIGN expression SEMI
     | identifier LBRACK expression RBRACK ASSIGN expression SEMI
     | FOR LPAREN (identifier ASSIGN expression)? SEMI expression? SEMI (identifier ASSIGN expression)? RPAREN statement
     | DO statement WHILE LPAREN expression RPAREN SEMI
@@ -91,7 +84,9 @@ baseExpression
     | TRUE
     | FALSE
     | identifier
+    | identifier LPAREN (expression (COMMA expression)*)? RPAREN 
     | THIS
+    | SUPER
     | NEW INT LBRACK expression RBRACK
     | NEW identifier LPAREN RPAREN
     | LPAREN expression RPAREN
