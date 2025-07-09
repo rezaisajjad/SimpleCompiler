@@ -24,18 +24,12 @@ VOID          : 'void';
 WHILE         : 'while';
 MAIN  		  : 'main';
 LENGTH        : 'length';
-TRUE          : 'true;';
+TRUE          : 'true';
 FALSE         : 'false';
 STRINGTYPE    : 'String';
 
 
-LINE_COMMENT: '//' ~[\r\n]* -> skip;
 
-BLOCK_COMMENT: '/*' .*? '*/' -> skip;
-
-NUMBER: [0-9]+ ('.' [0-9]+)?;
-
-IDENTIFIER: [a-zA-Z_][a-zA-Z0-9_]*;
 
 
 EQUAL        : '==';
@@ -70,5 +64,11 @@ LBRACK    : '[';
 RBRACK    : ']';
 
 WHITESPACE: [ \t\r\n]+ -> skip;
+LINE_COMMENT: '//' ~[\r\n]* -> skip;
 
+BLOCK_COMMENT: '/*' .*? '*/' -> skip;
+
+NUMBER: [0-9]+ ('.' [0-9]+)?;
+
+IDENTIFIER: [a-zA-Z_][a-zA-Z0-9_]*;
 UNKNOWN: .;

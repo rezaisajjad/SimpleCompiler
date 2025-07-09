@@ -20,7 +20,7 @@ mainClass
     ;
 
 classDeclaration
-    : CLASS identifier (EXTENDS identifier)? LBRACE
+    :(PUBLIC)? CLASS identifier (EXTENDS identifier)? LBRACE
         varDeclaration* methodDeclaration*
       RBRACE
     ;
@@ -50,7 +50,7 @@ miniType
 
 statement
     : LBRACE statement* RBRACE
-    | IF LPAREN expression RPAREN statement ELSE statement
+    | IF LPAREN expression RPAREN statement (ELSE statement)?
     | WHILE LPAREN expression RPAREN statement
     | PRINTLN LPAREN expression RPAREN SEMI
     | identifier ASSIGN expression SEMI
@@ -64,7 +64,7 @@ statement
     ;
 
 expression
-    : expression op=(AND | OR | LT | GT | LTE | GTE | EQUAL | NOTEQUAL) expression
+    : expression op=(ANDAND | OROR | LT | GT | LTE | GTE | EQUAL | NOTEQUAL) expression
     | additiveExpression
     ;
 
