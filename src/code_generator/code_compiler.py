@@ -1,5 +1,10 @@
+from calendar import c
+
+from matplotlib.pyplot import cla
 from ..semantic.MiniJavaSemanticAnalyzer import MiniJavaSemanticAnalyzer
 from ..semantic.MiniJavaSemanticAnalyzer import Type, ClassInfo, MethodSignature
+from ..parser.MiniJavaParser import MiniJavaParser
+from typing import Tuple
 from io import StringIO
 
 
@@ -23,6 +28,14 @@ C_TYPES = {
 }
 
 
+def get_c_type(type: Type) -> str:
+    return C_TYPES.get(type.name)
+
+
+def get_c_method_name(class_name: str, method_name: str) -> str:
+    return f"{class_name}_{method_name}"
+
+
 def generate_include_code(libraries: list[str], buffer: TextBuffer) -> TextBuffer:
     for lib in libraries:
         buffer.write_line(f"#include <{lib}>")
@@ -30,15 +43,9 @@ def generate_include_code(libraries: list[str], buffer: TextBuffer) -> TextBuffe
     return buffer
 
 
-def get_c_type(type: Type) -> str:
-    return C_TYPES.get(type.name)
-
-
-def get_method_name(class_name: str, method_name: str) -> str:
-    return f"{class_name}_{method_name}"
-
-
-def generate_class_declaration(class_info: ClassInfo, buffer: TextBuffer) -> TextBuffer:
+def generate_class_declaration_code(
+    class_info: ClassInfo, buffer: TextBuffer
+) -> TextBuffer:
     class_name = class_info.name
 
     buffer.write_line(f"// Class {class_name}")
@@ -58,10 +65,8 @@ def generate_class_declaration(class_info: ClassInfo, buffer: TextBuffer) -> Tex
     # Add method signatures
     buffer.write_line("    // Method signatures")
     for method_name, method_sig in class_info.methods.items():
-        params = [
-            f"{get_c_type(t)} param{i}" for i, t in enumerate(method_sig.param_types)
-        ]
-        params.insert(0, f"{class_name}* this")  # Simulate 'this' reference
+        params = [get_c_type(t) for t in method_sig.param_types]
+        params.insert(0, f"{class_name}*")  # Simulate 'this' reference
         return_type_c = get_c_type(method_sig.return_type)
         buffer.write_line(f"    {return_type_c} (*{method_name})({', '.join(params)});")
 
@@ -69,15 +74,46 @@ def generate_class_declaration(class_info: ClassInfo, buffer: TextBuffer) -> Tex
     return buffer
 
 
-def generate_class_declarations(
+def generate_class_declarations_code(
     class_table: dict[str, ClassInfo], buffer: TextBuffer
 ) -> TextBuffer:
     for class_info in class_table.values():
-        generate_class_declaration(class_info, buffer)
+        generate_class_declaration_code(class_info, buffer)
     return buffer
+
+
+def generate_method_code(
+    class_info: ClassInfo,
+    method_ctx: MiniJavaParser.MethodDeclarationContext,
+    buffer: TextBuffer,
+):
+
+    return buffer
+
+
+def generate_methods_code(
+    methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]],
+    buffer: TextBuffer,
+) -> TextBuffer:
+    for class_info, method_ctx in methods:
+        generate_method_code(class_info, method_ctx, buffer)
+
+
+def generate_main_method_code(buffer: TextBuffer) -> TextBuffer:
+    buffer.write_line("// Main method (starting point of the program)")
+    buffer.write_line("int main(int argc, char const *argv[])")
+    buffer.write_line("{")
+    buffer.write_line("    Main *mainInstance = (Main*)malloc(sizeof(Main));")
+    buffer.write_line("    Main_main(mainInstance, (char**)argv);")
+    buffer.write_line("    return 0;")
+    buffer.write_line("}")
+    return buffer
+
 
 def compile(analyzer: MiniJavaSemanticAnalyzer) -> str:
     buffer = TextBuffer()
     generate_include_code(C_LIBRARIES, buffer)
-    generate_class_declarations(analyzer.class_table, buffer)
+    generate_class_declarations_code(analyzer.class_table, buffer)
+    generate_methods_code(analyzer.methods, buffer)
+    generate_main_method_code(buffer)
     return buffer.getvalue()
