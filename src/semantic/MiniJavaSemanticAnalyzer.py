@@ -1,3 +1,4 @@
+from typing import Tuple
 from src.parser.MiniJavaParserVisitor import MiniJavaParserVisitor
 from src.parser.MiniJavaParser import MiniJavaParser
 
@@ -5,7 +6,7 @@ from src.parser.MiniJavaParser import MiniJavaParser
 # --- Types ---
 class Type:
     def __init__(self, name):
-        self.name = name
+        self.name: str = name
 
     def __eq__(self, other):
         return isinstance(other, Type) and self.name == other.name
@@ -26,23 +27,23 @@ VOID = Type("void")
 # --- ClassInfo ---
 class MethodSignature:
     def __init__(self, return_type, param_types):
-        self.return_type = return_type
-        self.param_types = param_types
+        self.return_type: Type = return_type
+        self.param_types: list[Type] = param_types
 
 
 class ClassInfo:
     def __init__(self, name, super_class=None):
-        self.name = name
-        self.super_class = super_class
-        self.fields = {}
-        self.methods = {}
+        self.name: str = name
+        self.super_class: ClassInfo | None = super_class
+        self.fields: dict[str, Type] = {}
+        self.methods: dict[str, MethodSignature] = {}
 
 
 # --- Semantic Analyzer ---
 class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
     def __init__(self):
-        self.class_table = {}
-        self.methods=[]
+        self.class_table: dict[str, ClassInfo] = {}
+        self.methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]] = []
         self.current_class = None
         self.current_method = None
         self.scopes = []
@@ -87,7 +88,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         raise Exception(f"Method '{name}' not found in class '{class_info.name}'")
 
     def visitProgram(self, ctx: MiniJavaParser.ProgramContext):
-            # --- Pass 1: Register all class declarations ---
+        # --- Pass 1: Register all class declarations ---
         for cls in ctx.classDeclaration():
             class_name = cls.identifier(0).getText()
             self.class_table[class_name] = ClassInfo(class_name, None)
@@ -130,9 +131,9 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         main_method = main_class_info.methods["main"]
 
         if (
-            main_method.return_type != VOID or
-            len(main_method.param_types) != 1 or
-            main_method.param_types[0] != Type("String[]")
+            main_method.return_type != VOID
+            or len(main_method.param_types) != 1
+            or main_method.param_types[0] != Type("String[]")
         ):
             raise Exception("Invalid signature for 'main' method in class 'Main'")
 
@@ -161,9 +162,8 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 )
             class_info.methods[method_name] = MethodSignature(return_type, param_types)
             # print("pass 5")
-            
+
             # print(f"method {method_name} added")
-            
 
         for method_decl in ctx.methodDeclaration():
             self.methods.append((self.current_class, method_decl))
@@ -192,7 +192,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             self.visit(stmt)
         # print("statements")
         # Return type check
-        if self.current_method.return_type!=VOID:
+        if self.current_method.return_type != VOID:
             # print("checking method return")
             actual_return_type = self.visit(ctx.expression())
             # print("actual type")
@@ -212,8 +212,8 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 raise Exception("break/continue used outside of loop")
             # print("sts1")
         elif ctx.varDeclaration():
-                self.visit(ctx.varDeclaration())
-                # print("sts12")
+            self.visit(ctx.varDeclaration())
+            # print("sts12")
         elif ctx.IF():
             # print("start sts2")
             if ctx.expression(0) is None:
@@ -291,7 +291,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 if var_type != expr_type:
                     raise Exception(f"Type mismatch in declaration of '{var_name}'")
                 # print("sts9")
-            
+
             else:
                 # print("test1")
                 var_name = ctx.identifier(0).getText()
@@ -303,7 +303,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 if var_type != expr_type:
                     raise Exception(f"Assignment type mismatch for '{var_name}'")
                 # print("sts10")
-            
+
         elif ctx.expression() and ctx.SEMI():
             # Just visit the expression, for method calls or similar
             self.visit(ctx.expression(0))
@@ -345,14 +345,14 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
     def visitExpression(self, ctx):
         # print(f"expression: {ctx.getText()}")
         # This handles logical operators (AND, OR, etc.) at lowest precedence
-        
+
         if ctx.op and ctx.op.text in {"&&", "||", "<", ">", "<=", ">=", "==", "!="}:
             # print(f"pas ex1 {ctx.expression(0).getText()}")
             # print(f"pas ex2 {ctx.expression(1).getText()}")
             # print("start ex pass1")
-            left_type = self.visit(ctx.expression(0)) 
+            left_type = self.visit(ctx.expression(0))
             # print("ex pass1")
-            # print("start ex pass2")    
+            # print("start ex pass2")
             right_type = self.visit(ctx.expression(1))
             # print("ex pass2")
             # print(f"left type: {left_type}")
@@ -460,8 +460,12 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
 
     def visitPostfix(self, ctx: MiniJavaParser.PostfixContext, current_type):
         # Determine if this is a `super` access
-        is_super_access = isinstance(current_type, Type) and self.current_class and \
-                      self.current_class.super_class and current_type.name == self.current_class.super_class.name
+        is_super_access = (
+            isinstance(current_type, Type)
+            and self.current_class
+            and self.current_class.super_class
+            and current_type.name == self.current_class.super_class.name
+        )
 
         if ctx.LBRACK():  # array access
             if current_type != INT_ARRAY:
@@ -477,7 +481,10 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             return INT
 
         elif ctx.LPAREN():  # method call
-            if not isinstance(current_type, Type) or current_type.name not in self.class_table:
+            if (
+                not isinstance(current_type, Type)
+                or current_type.name not in self.class_table
+            ):
                 raise Exception(f"'{current_type}' is not an object type")
             method_name = ctx.identifier().getText()
             if is_super_access:
@@ -505,7 +512,10 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
 
         elif ctx.identifier():
             field_name = ctx.identifier().getText()
-            if not isinstance(current_type, Type) or current_type.name not in self.class_table:
+            if (
+                not isinstance(current_type, Type)
+                or current_type.name not in self.class_table
+            ):
                 raise Exception(f"'{current_type}' is not an object type")
 
             if is_super_access:
