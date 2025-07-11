@@ -81,52 +81,50 @@ def generate_class_declarations_code(
     return buffer
 
 
-def generate_expression_code(expression, buffer: TextBuffer):
-    print(f"Generating code for expression: {expression.getText()}")
-    print(f"Expression type: {type(expression)}")
+def generate_expression_code(expression) -> str:
+    # print(f"Expression type: {type(expression)}")
+    # print(f"Generating code for expression: {expression.getText()}")
     # print(Trees.toStringTree(expression, None, MiniJavaParser))
+    # print()
 
     if isinstance(expression, MiniJavaParser.ExpressionContext):
         additive_exp = expression.additiveExpression()
         if additive_exp:
-            return generate_expression_code(additive_exp, buffer)
+            return generate_expression_code(additive_exp)
         else:
-            left = generate_expression_code(expression.expression(0), buffer)
-            right = generate_expression_code(expression.expression(1), buffer)
+            left = generate_expression_code(expression.expression(0))
+            right = generate_expression_code(expression.expression(1))
             return f"{left} {expression.op.text} {right}"
     elif isinstance(expression, MiniJavaParser.AdditiveExpressionContext):
         additive_exp = expression.additiveExpression()
         if additive_exp:
-            left = generate_expression_code(additive_exp, buffer)
-            right = generate_expression_code(
-                expression.multiplicativeExpression(), buffer
-            )
+            left = generate_expression_code(additive_exp)
+            right = generate_expression_code(expression.multiplicativeExpression())
             return f"{left} {expression.op.text} {right}"
         else:
-            return generate_expression_code(
-                expression.multiplicativeExpression(), buffer
-            )
+            return generate_expression_code(expression.multiplicativeExpression())
     elif isinstance(expression, MiniJavaParser.MultiplicativeExpressionContext):
         multip_exp = expression.multiplicativeExpression()
         if multip_exp:
-            left = generate_expression_code(multip_exp, buffer)
-            right = generate_expression_code(expression.unaryExpression(), buffer)
+            left = generate_expression_code(multip_exp)
+            right = generate_expression_code(expression.unaryExpression())
             return f"{left} {expression.op.text} {right}"
         else:
-            return generate_expression_code(expression.unaryExpression(), buffer)
+            return generate_expression_code(expression.unaryExpression())
     elif isinstance(expression, MiniJavaParser.UnaryExpressionContext):
         primary_exp = expression.primaryExpression()
         if primary_exp:
-            return generate_expression_code(primary_exp, buffer)
+            return generate_expression_code(primary_exp)
         else:
             return f"{expression.NOT().text} {right}"
     elif isinstance(expression, MiniJavaParser.PrimaryExpressionContext):
         exps = [generate_expression_code(p) for p in expression.postfix()]
-        exps.insert(0, generate_expression_code(expression.baseExpression(), buffer))
+        exps.insert(0, generate_expression_code(expression.baseExpression()))
         return " ".join(exps)
     elif isinstance(expression, MiniJavaParser.BaseExpressionContext):
         id = expression.identifier()
         exps = expression.expression()
+        print(exps)
         if (
             expression.NUMBER()
             or expression.TRUE()
@@ -138,14 +136,14 @@ def generate_expression_code(expression, buffer: TextBuffer):
         elif expression.NEW() and id:
             return f"({id}*)(malloc(sizeof({id})))"
         elif expression.NEW() and len(exps) == 1:
-            return f"(int*)(malloc(sizeof(int)*{generate_expression_code(exps[0], buffer)}))"
+            return f"(int*)(malloc(sizeof(int)*{generate_expression_code(exps[0])}))"
         elif id and expression.LPAREN():
-            [generate_expression_code(exp, buffer) for exp in exps]
+            [generate_expression_code(exp) for exp in exps]
             return f"this.{expression.identifier().getText()}( {','.join(exps)} )"
-        elif expression.LPAREN() and len(exps) == 0:
-            return f"( {generate_expression_code(expression.expression(), buffer)} )"
+        elif expression.LPAREN() and len(exps) == 1:
+            return f"( {generate_expression_code(exps[0])} )"
         elif id:
-            return generate_expression_code(expression.identifier(), buffer)
+            return generate_expression_code(id)
     elif isinstance(expression, MiniJavaParser.PostfixContext):
         pass
     elif isinstance(expression, MiniJavaParser.IdentifierContext):
@@ -164,7 +162,7 @@ def generate_method_body_statements_code(
 ) -> TextBuffer:
     return buffer
     for statement in method_ctx.statement():
-        generate_expression_code(statement.expression(), buffer)
+        generate_expression_code(statement.expression())
 
 
 def generate_method_body_code(
@@ -190,7 +188,7 @@ def generate_method_body_code(
 
     return_exp = method_ctx.expression()
     if return_exp:
-        buffer.write_line(f"return {generate_expression_code(return_exp, buffer)};")
+        buffer.write_line(f"return {generate_expression_code(return_exp)};")
 
 
 def generate_method_code(
