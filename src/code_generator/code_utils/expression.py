@@ -1,3 +1,4 @@
+import antlr4
 from ...parser.MiniJavaParser import MiniJavaParser
 from antlr4.tree.Trees import Trees
 
@@ -42,7 +43,7 @@ def generate_unary_expression_code(expression: MiniJavaParser.UnaryExpressionCon
     if primary_exp:
         return generate_expression_code(primary_exp)
     else:
-        return f"{expression.NOT().text} {generate_expression_code(expression.unaryExpression())}"
+        return f"{expression.NOT().getText()} {generate_expression_code(expression.unaryExpression())}"
 
 
 def generate_primary_expression_code(
@@ -72,8 +73,9 @@ def generate_base_expression_code(expression: MiniJavaParser.BaseExpressionConte
     elif new and len_exps == 1:
         return f"(IntArray *)(malloc(sizeof(IntArray) + (sizeof(int) * {generate_expression_code(exps[0])})))"
     elif id and lpar:
-        [generate_expression_code(exp) for exp in exps]
-        return f"this.{expression.identifier().getText()}( {','.join(exps)} )"
+        exps = [generate_expression_code(exp) for exp in exps]
+        exps.insert(0,'this')
+        return f"this->{expression.identifier().getText()}( {','.join(exps)} )"
     elif lpar and len_exps == 1:
         return f"( {generate_expression_code(exps[0])} )"
     elif id:
@@ -103,10 +105,10 @@ def generate_identifier_context_code(expression: MiniJavaParser.IdentifierContex
 
 
 def generate_expression_code(expression) -> str:
-    print(f"Expression type: {type(expression)}")
-    print(f"Generating code for expression: {expression.getText()}")
-    print(Trees.toStringTree(expression, None, MiniJavaParser))
-    print()
+    # print(f"Expression type: {type(expression)}")
+    # print(f"Generating code for expression: {expression.getText()}")
+    # print(Trees.toStringTree(expression, None, MiniJavaParser))
+    # print()
 
     if isinstance(expression, MiniJavaParser.ExpressionContext):
         return generate_expression_context_code(expression)

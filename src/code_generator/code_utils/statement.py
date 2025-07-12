@@ -185,7 +185,7 @@ def generate_if_statement_code(
     cond = generate_expression_code(ctx.expression(0))
     buffer.write_line(f"if ({cond})")
     buffer.write_line("{")
-    generate_statement_code(ctx.statement(0), class_info, buffer)
+    generate_statement_code(ctx.statement(0), class_info, class_table, buffer)
     buffer.write_line("}")
     if ctx.ELSE():
         buffer.write("else ")
