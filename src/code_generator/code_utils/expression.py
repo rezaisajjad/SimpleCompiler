@@ -1,5 +1,5 @@
 from ...parser.MiniJavaParser import MiniJavaParser
-
+from antlr4.tree.Trees import Trees
 
 def generate_expression_context_code(
     expression: MiniJavaParser.ExpressionContext,
@@ -70,7 +70,7 @@ def generate_base_expression_code(expression: MiniJavaParser.BaseExpressionConte
     elif new and id:
         return f"({id.getText()} *)(malloc(sizeof({id.getText()})))"
     elif new and len_exps == 1:
-        return f"(int *)(malloc(sizeof(int) * {generate_expression_code(exps[0])}))"
+        return f"(IntArray *)(malloc(sizeof(IntArray) + (sizeof(int) * {generate_expression_code(exps[0])})))"
     elif id and lpar:
         [generate_expression_code(exp) for exp in exps]
         return f"this.{expression.identifier().getText()}( {','.join(exps)} )"
@@ -86,9 +86,9 @@ def generate_postfix_context_code(expression: MiniJavaParser.PostfixContext):
     id = expression.identifier()
     lpar = expression.LPAREN()
     if lbrack:
-        return f"[{generate_expression_code(expression)}]"
+        return f"->data[{generate_expression_code(expression.expression(0))}]"
     elif length:
-        return f".{length.text}"
+        return f"->{length.getText()}"
     elif id and lpar:
         exps: list[MiniJavaParser.ExpressionContext] = expression.expression()
         exps = [generate_expression_code(e) for e in exps]
@@ -103,10 +103,10 @@ def generate_identifier_context_code(expression: MiniJavaParser.IdentifierContex
 
 
 def generate_expression_code(expression) -> str:
-    # print(f"Expression type: {type(expression)}")
-    # print(f"Generating code for expression: {expression.getText()}")
-    # print(Trees.toStringTree(expression, None, MiniJavaParser))
-    # print()
+    print(f"Expression type: {type(expression)}")
+    print(f"Generating code for expression: {expression.getText()}")
+    print(Trees.toStringTree(expression, None, MiniJavaParser))
+    print()
 
     if isinstance(expression, MiniJavaParser.ExpressionContext):
         return generate_expression_context_code(expression)

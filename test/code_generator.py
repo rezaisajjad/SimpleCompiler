@@ -23,4 +23,5 @@ def run_all_tests():
             try:
                 test_code_generator(code)
             except Exception as ex:
+                raise ex
                 print(f"Unexpected error for {java_file}: {ex}")

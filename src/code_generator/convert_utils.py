@@ -9,7 +9,7 @@ C_LIBRARIES = [
 C_TYPES = {
     "int": "int",
     "boolean": "bool",
-    "int[]": "int *",
+    "int[]": "IntArray *",
     "String[]": "char **",
     "void": "void",
 }

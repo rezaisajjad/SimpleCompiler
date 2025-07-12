@@ -19,10 +19,13 @@ def generate_method_body_code(
     method_ctx: MiniJavaParser.MethodDeclarationContext,
     param_names: list[str],
     param_types: list[Type],
+    class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
     generate_method_body_statements_code(
         method_ctx.statement(),
+        class_info,
+        class_table,
         buffer,
     )
 
@@ -39,6 +42,7 @@ def generate_mothod_header_code(
     method_ctx: MiniJavaParser.MethodDeclarationContext,
     param_names: list[str],
     param_types: list[Type],
+    class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
     params = [f"{get_c_type(t)} {n}" for n, t in zip(param_names, param_types)]
@@ -52,6 +56,7 @@ def generate_mothod_header_code(
 def generate_method_code(
     class_info: ClassInfo,
     method_ctx: MiniJavaParser.MethodDeclarationContext,
+    class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ) -> TextBuffer:
     class_name = class_info.name
@@ -67,6 +72,7 @@ def generate_method_code(
         method_ctx,
         param_names,
         param_types,
+        class_table,
         buffer,
     ]
 
@@ -81,7 +87,8 @@ def generate_method_code(
 
 def generate_methods_code(
     methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]],
+    class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ) -> TextBuffer:
     for class_info, method_ctx in methods:
-        generate_method_code(class_info, method_ctx, buffer)
+        generate_method_code(class_info, method_ctx, class_table, buffer)

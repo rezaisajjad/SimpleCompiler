@@ -17,7 +17,7 @@ def generate_class_declaration_code(
     buffer.write_line("    // Fields")
 
     if class_info.super_class:
-        buffer.write_line(f"    struct {class_info.super_class.name} super;")
+        buffer.write_line(f"    struct {class_info.super_class.name} *super;")
 
     for field_name, field_type in class_info.fields.items():
         c_field_type = get_c_type(field_type)
