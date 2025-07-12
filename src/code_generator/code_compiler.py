@@ -7,6 +7,7 @@ from .code_utils import (
     generate_main_method_code,
     generate_methods_code,
     generate_int_array_code,
+    generate_functions_header_code
 )
 
 
@@ -15,6 +16,7 @@ def compile(analyzer: MiniJavaSemanticAnalyzer) -> str:
     generate_include_code(C_LIBRARIES, buffer)
     generate_int_array_code(buffer)
     generate_class_declarations_code(analyzer.class_table, buffer)
+    generate_functions_header_code(analyzer.methods, buffer)
     generate_methods_code(analyzer.methods, analyzer.class_table, buffer)
-    generate_main_method_code(buffer)
+    generate_main_method_code(analyzer.class_table, buffer)
     return buffer.getvalue()
