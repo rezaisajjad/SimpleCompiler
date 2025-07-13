@@ -3,58 +3,22 @@ from src.parser.MiniJavaParserVisitor import MiniJavaParserVisitor
 from src.parser.MiniJavaParser import MiniJavaParser
 from .Symtab import (
     SymbolTable,
+    Scope,
     ClassSymbol,
     MethodSymbol,
-    Scope,
     VariableSymbol,
     VAR,
     CLASS,
     METHOD,
     PARAM,
+    ClassInfo,
+    MethodSignature,
+    Type,
+    INT_ARRAY,
+    BOOLEAN,
+    INT,
+    VOID,
 )
-
-
-# --- Types ---
-class Type:
-    def __init__(self, name):
-        self.name: str = name
-
-    def __eq__(self, other):
-        return isinstance(other, Type) and self.name == other.name
-
-    def __hash__(self):
-        return hash(self.name)
-
-    def __repr__(self):
-        return self.name
-
-
-INT = Type("int")
-BOOLEAN = Type("boolean")
-INT_ARRAY = Type("int[]")
-VOID = Type("void")
-
-
-# --- ClassInfo ---
-class MethodSignature:
-    def __init__(self, name, return_type, param_types):
-        self.name: str = name
-        self.return_type: Type = return_type
-        self.param_types: list[Type] = param_types
-
-    def __str__(self):
-        return f"{self.name}"
-
-
-class ClassInfo:
-    def __init__(self, name, super_class=None):
-        self.name: str = name
-        self.super_class: ClassInfo | None = super_class
-        self.fields: dict[str, Type] = {}
-        self.methods: dict[str, MethodSignature] = {}
-
-    def __str__(self):
-        return f"{self.name}"
 
 
 # --- Semantic Analyzer ---
