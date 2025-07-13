@@ -1,7 +1,17 @@
 from typing import Tuple
 from src.parser.MiniJavaParserVisitor import MiniJavaParserVisitor
 from src.parser.MiniJavaParser import MiniJavaParser
-from .Symtab import *
+from .Symtab import (
+    SymbolTable,
+    ClassSymbol,
+    MethodSymbol,
+    Scope,
+    VariableSymbol,
+    VAR,
+    CLASS,
+    METHOD,
+    PARAM,
+)
 
 
 # --- Types ---
@@ -27,21 +37,22 @@ VOID = Type("void")
 
 # --- ClassInfo ---
 class MethodSignature:
-    def __init__(self,name, return_type, param_types):
-        self.name=name
-        self.return_type = return_type
-        self.param_types = param_types
+    def __init__(self, name, return_type, param_types):
+        self.name: str = name
+        self.return_type: Type = return_type
+        self.param_types: list[Type] = param_types
+
     def __str__(self):
         return f"{self.name}"
 
 
-
 class ClassInfo:
     def __init__(self, name, super_class=None):
-        self.name = name
-        self.super_class = super_class
-        self.fields = {}
-        self.methods = {}
+        self.name: str = name
+        self.super_class: ClassInfo | None = super_class
+        self.fields: dict[str, Type] = {}
+        self.methods: dict[str, MethodSignature] = {}
+
     def __str__(self):
         return f"{self.name}"
 
@@ -49,9 +60,11 @@ class ClassInfo:
 # --- Semantic Analyzer ---
 class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
     def __init__(self):
-        self.symbolTable= SymbolTable()
-        self.class_table = {}
-        self.methods=[]
+        self.symbolTable: SymbolTable = SymbolTable()
+        self.class_table: dict[str, ClassInfo] = {}
+        self.methods: list[
+            Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]
+        ] = []
         self.current_class = None
         self.current_method = None
         self.scopes = []
@@ -80,11 +93,13 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         if self.current_class:
             return self.resolve_field(self.current_class, name)
         raise Exception(f"Variable '{name}' not declared")
-    def get_class_symbol(self,name):
+
+    def get_class_symbol(self, name):
         for symbol in self.symbolTable.scopes["program"].symbols:
-            if isinstance(symbol,ClassSymbol):
-                if symbol.name==name:
+            if isinstance(symbol, ClassSymbol):
+                if symbol.name == name:
                     return symbol
+
     def resolve_field(self, class_info, name):
         if name in class_info.fields:
             return class_info.fields[name]
@@ -100,8 +115,8 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         raise Exception(f"Method '{name}' not found in class '{class_info.name}'")
 
     def visitProgram(self, ctx: MiniJavaParser.ProgramContext):
-        self.symbolTable.scopes["program"]= Scope("program")
-            # --- Pass 1: Register all class declarations ---
+        self.symbolTable.scopes["program"] = Scope("program")
+        # --- Pass 1: Register all class declarations ---
         # print("classes")
         for cls in ctx.classDeclaration():
             class_name = cls.identifier(0).getText()
@@ -111,7 +126,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         # print("classes contetns")
         for cls in ctx.classDeclaration():
             class_name = cls.identifier(0).getText()
-            
+
             # print(f"class {class_name} visited")
 
             if cls.EXTENDS():
@@ -130,8 +145,8 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         # --- Visit method bodies ---
         for class_info, method_decl in self.methods:
             self.current_class = class_info
-            method_symbol=self.visit(method_decl)
-            class_symbol=self.get_class_symbol(class_info.name)
+            method_symbol = self.visit(method_decl)
+            class_symbol = self.get_class_symbol(class_info.name)
             # print(type(class_symbol))
             class_symbol.methods.append(method_symbol)
             # print("done")
@@ -161,19 +176,19 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         class_name = ctx.identifier(0).getText()
         class_info = self.class_table[class_name]
         self.current_class = class_info
-        class_symbol=ClassSymbol(class_name,CLASS,class_info.super_class)
-        self.symbolTable.scopes[class_name]=Scope(self.current_class)
-        var_symbols=[]
+        class_symbol = ClassSymbol(class_name, CLASS, class_info.super_class)
+        self.symbolTable.scopes[class_name] = Scope(self.current_class)
+        var_symbols = []
         for var_decl in ctx.varDeclaration():
-            var_symbol=self.visit(var_decl)
+            var_symbol = self.visit(var_decl)
             var_symbols.append(var_symbol)
             # var_type = self.visit(var_decl.miniType())
             # var_name = var_decl.identifier().getText()
             # if var_name in class_info.fields:
             #     raise Exception(f"Duplicate field '{var_name}' in class '{class_name}'")
             # class_info.fields[var_name] = var_type
-        class_symbol.fields=var_symbols
-        print(var_symbols)
+        class_symbol.fields = var_symbols
+        # print(var_symbols)
         for method_decl in ctx.methodDeclaration():
             method_name = method_decl.identifier(0).getText()
             return_type = self.visit(method_decl.miniType(0))
@@ -185,7 +200,9 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 raise Exception(
                     f"Method '{method_name}' already declared in class '{class_name}'"
                 )
-            class_info.methods[method_name] = MethodSignature(method_name,return_type, param_types)
+            class_info.methods[method_name] = MethodSignature(
+                method_name, return_type, param_types
+            )
             # print("pass 5")
 
             # print(f"method {method_name} added")
@@ -194,9 +211,9 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             self.methods.append((self.current_class, method_decl))
             # print("pass 6")
         self.symbolTable.scopes["program"].symbols.append(class_symbol)
-        
+
         self.current_class = None
-        
+
         # print("end class")
 
     def visitMethodDeclaration(self, ctx: MiniJavaParser.MethodDeclarationContext):
@@ -204,15 +221,15 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
         self.current_method = self.current_class.methods[method_name]
         # print(method_name)
         self.push_scope()
-        self.symbolTable.scopes[method_name]= Scope(self.current_method)
-        
+        self.symbolTable.scopes[method_name] = Scope(self.current_method)
+
         # Parameters
-        parameters=[]
+        parameters = []
         for i in range(1, len(ctx.miniType())):
             param_name = ctx.identifier(i).getText()
             param_type = self.visit(ctx.miniType(i))
             self.define_var(param_name, param_type)
-            param_symbol=VariableSymbol(param_name,PARAM,param_type)
+            param_symbol = VariableSymbol(param_name, PARAM, param_type)
             parameters.append(param_symbol)
             self.symbolTable.scopes[method_name].symbols.append(param_symbol)
         # print("params")
@@ -232,12 +249,14 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             expected_return_type = self.current_method.return_type
             if actual_return_type != expected_return_type:
                 raise Exception(f"Return type mismatch in method '{method_name}'")
-        method_symbol= MethodSymbol(method_name,METHOD,self.current_method.return_type,parameters)
+        method_symbol = MethodSymbol(
+            method_name, METHOD, self.current_method.return_type, parameters
+        )
         # print("pass 23")
         self.symbolTable.scopes[self.current_class.name].symbols.append(method_symbol)
         # print("pass 24")
         self.pop_scope()
-        
+
         self.current_method = None
         # print("end method")
         return method_symbol
@@ -325,7 +344,9 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 var_type = self.visit(ctx.miniType())
                 var_name = ctx.identifier(0).getText()
                 self.define_var(var_name, var_type)
-                self.symbolTable.scopes[self.current_method.name].symbols.append( VariableSymbol(var_name,VAR,var_type))
+                self.symbolTable.scopes[self.current_method.name].symbols.append(
+                    VariableSymbol(var_name, VAR, var_type)
+                )
                 expr_type = self.visit(ctx.expression(0))
                 if var_type != expr_type:
                     raise Exception(f"Type mismatch in declaration of '{var_name}'")
@@ -361,13 +382,12 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
             self.current_class.fields[var_name] = var_type
         else:
             self.define_var(var_name, var_type)
-        var_symbol= VariableSymbol(var_name,VAR,var_type)
+        var_symbol = VariableSymbol(var_name, VAR, var_type)
         if self.current_method is None:
             self.symbolTable.scopes[self.current_class.name].symbols.append(var_symbol)
         else:
             self.symbolTable.scopes[self.current_method.name].symbols.append(var_symbol)
         return var_symbol
-
 
     def visitMiniType(self, ctx: MiniJavaParser.MiniTypeContext):
         if ctx.INT() and ctx.LBRACK() and ctx.RBRACK():
@@ -539,7 +559,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 class_info = self.class_table[current_type.name]
 
             if class_info is None:
-                raise Exception(f"No superclass found for super")
+                raise Exception("No superclass found for super")
 
             method = self.resolve_method(class_info, method_name)
 
@@ -570,7 +590,7 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                 class_info = self.class_table[current_type.name]
 
             if class_info is None:
-                raise Exception(f"No superclass found for super")
+                raise Exception("No superclass found for super")
 
             return self.resolve_field(class_info, field_name)
 
@@ -610,5 +630,6 @@ class MiniJavaSemanticAnalyzer(MiniJavaParserVisitor):
                             print(f"        {var_name} : {var_type}")
 
             print()
+
     def print_actual_symbol_table(self):
         print(self.symbolTable)
