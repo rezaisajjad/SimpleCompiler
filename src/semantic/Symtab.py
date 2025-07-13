@@ -1,6 +1,52 @@
+from typing import Dict
+
+
+# --- Types ---
+class Type:
+    def __init__(self, name):
+        self.name: str = name
+
+    def __eq__(self, other):
+        return isinstance(other, Type) and self.name == other.name
+
+    def __hash__(self):
+        return hash(self.name)
+
+    def __repr__(self):
+        return self.name
+
+
+INT = Type("int")
+BOOLEAN = Type("boolean")
+INT_ARRAY = Type("int[]")
+VOID = Type("void")
+
+
+# --- ClassInfo ---
+class MethodSignature:
+    def __init__(self, name, return_type, param_types):
+        self.name: str = name
+        self.return_type: Type = return_type
+        self.param_types: list[Type] = param_types
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+class ClassInfo:
+    def __init__(self, name, super_class=None):
+        self.name: str = name
+        self.super_class: ClassInfo | None = super_class
+        self.fields: dict[str, Type] = {}
+        self.methods: dict[str, MethodSignature] = {}
+
+    def __str__(self):
+        return f"{self.name}"
+
+
 class Kind:
     def __init__(self, name):
-        self.name = name
+        self.name: str = name
 
     def __eq__(self, other):
         return isinstance(other, Kind) and self.name == other.name
@@ -20,8 +66,8 @@ VAR = Kind("variable")
 
 class Symbol:
     def __init__(self, name, kind):
-        self.name = name
-        self.kind = kind
+        self.name: str = name
+        self.kind: Kind = kind
 
     def __str__(self):
         return ""
@@ -54,7 +100,7 @@ class ClassSymbol(Symbol):
         super(ClassSymbol, self).__init__(name, kind)
         self.super_class = super_class
         self.fields = []  # variables
-        self.methods = []
+        self.methods = [MethodSymbol]
 
     def __str__(self):
         fields = ""
@@ -68,7 +114,7 @@ class ClassSymbol(Symbol):
 
 class SymbolTable:
     def __init__(self):
-        self.scopes = {}  # maps table owner name to its table
+        self.scopes: Dict[str, Scope] = {}  # maps table owner name to its table
 
     def __str__(self):
         result = "------------------------\n"
@@ -82,8 +128,8 @@ class SymbolTable:
 
 class Scope:
     def __init__(self, owner):
-        self.owner = owner
-        self.symbols = []
+        self.owner: ClassInfo | MethodSignature = owner
+        self.symbols: list[VariableSymbol | MethodSymbol | ClassSymbol] = []
 
     def __str__(self):
         result = f"-- owner: {self.owner.__str__()}\n"
