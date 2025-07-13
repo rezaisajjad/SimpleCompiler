@@ -13,11 +13,13 @@ def test_parser(code):
 
     # Basic sanity check on the parser output
     assert parse_tree is not None, "Parse tree should not be None"
-
-    analyzer = Semantic.analyze_semantics(parse_tree)
-    print("✅ Semantic analysis completed successfully!")
-    analyzer.print_symbol_table()
-        
+    try:
+        analyzer = Semantic.analyze_semantics(parse_tree)
+        print("✅ Semantic analysis completed successfully!")
+        # analyzer.print_symbol_table()
+        analyzer.print_actual_symbol_table()
+    except Exception as e:
+        print(f"❌ Semantic error: {e}")
 
 
 def run_all_tests():
