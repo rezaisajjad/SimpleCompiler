@@ -169,3 +169,4 @@ src/parser/MiniJavaParser.py
 ## parser files
 src/parser/MiniJavaParserListener.py
 src/parser/MiniJavaParserVisitor.py
+/test/generated_codes
