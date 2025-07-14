@@ -17,6 +17,7 @@ from ...semantic.MiniJavaSemanticAnalyzer import (
     MethodSymbol,
 )
 from typing import Tuple
+import re
 
 counter = 1
 symbolTable: SymbolTable = None
@@ -171,14 +172,48 @@ def generate_for_statement_code(
         else ""
     )
 
-    buffer.write_line(f'{init};')
+    ### loop unrolling
+    try:
+        id0 = ctx.identifier(0)
+        id0_v = generate_expression_code(ctx.expression(0))
+        exp1 = ctx.expression(1)
+        id1 = ctx.identifier(1)
+        if id0 and id0_v and exp1 and id1:
+            match = re.match(r"^\s*(\w+)\s*<\s*(\d+(?:\.\d+)?)\s*$", cond)
+            name, cond_number = match.groups()
+            match = re.match(
+                r"^\s*(\w+)\s*=\s*(\w+)\s*([+-])\s*(\d+(?:\.\d+)?)\s*$", incr
+            )
+            target, source, operator, sum_number = match.groups()
+            print("--------------------------------------------------")
+            print(name, cond_number)
+            print(name, cond_number, id0_v, target, source, operator, sum_number)
+            _temp_buffer = TextBuffer()
+            generate_statement_code(
+                ctx.statement(0), class_info, class_table, _temp_buffer
+            )
+            if abs(int(cond_number) - int(id0_v)) / int(sum_number) <= 20:
+                i = int(id0_v)
+                step = int(sum_number)
+                while i < int(cond_number) and operator == "+":
+                    buffer.write_line(
+                        _temp_buffer.getvalue()
+                        .replace(name, str(i)).strip()[1:-1]
+                    )
+                    i += step
+                return buffer
+    except Exception as e:
+        pass
+
+    buffer.write_line(f"{init};")
     buffer.write_line(f"for_start_{_counter}:;")
     buffer.write_line(f"if (!({cond}))")
     buffer.write_line(f"goto for_end_{_counter};")
     generate_statement_code(ctx.statement(0), class_info, class_table, buffer)
-    buffer.write_line(f'{incr};')
+    buffer.write_line(f"{incr};")
     buffer.write_line(f"goto for_start_{_counter};")
     buffer.write_line(f"for_end_{_counter}:;")
+
 
 def generate_do_while_statement_code(
     ctx: MiniJavaParser.StatementContext,
@@ -259,12 +294,12 @@ def generate_statement_code(
     class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
-    print("+++===+++===+++===+++===+++===+++===+++===")
+    # print("+++===+++===+++===+++===+++===+++===+++===")
     # print(f"Statement type: {type(ctx)}")
-    print(f"Generating code for Statement: {ctx.getText()}")
-    print(Trees.toStringTree(ctx, None, MiniJavaParser))
-    print("+++===+++===+++===+++===+++===+++===+++===")
-    print()
+    # print(f"Generating code for Statement: {ctx.getText()}")
+    # print(Trees.toStringTree(ctx, None, MiniJavaParser))
+    # print("+++===+++===+++===+++===+++===+++===+++===")
+    # print()
 
     # Block statement: { ... }
     if ctx.LBRACE():
