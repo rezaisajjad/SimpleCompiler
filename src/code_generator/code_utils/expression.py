@@ -1,6 +1,24 @@
 import antlr4
 from ...parser.MiniJavaParser import MiniJavaParser
+from ...semantic.Symtab import (
+    MethodSymbol,
+    SymbolTable,
+    ClassInfo,
+    MethodSignature,
+    VariableSymbol,
+)
 from antlr4.tree.Trees import Trees
+from typing import Tuple
+import re
+
+symbolTable: SymbolTable = None
+class_table: dict[str, ClassInfo] = None
+methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]] = None
+current_class_name: str = None
+current_method_name: str = None
+current_method_ctx: MiniJavaParser.MethodDeclarationContext = None
+current_method_sig: MethodSignature = None
+
 
 def generate_expression_context_code(
     expression: MiniJavaParser.ExpressionContext,
@@ -65,17 +83,18 @@ def generate_base_expression_code(expression: MiniJavaParser.BaseExpressionConte
         or expression.TRUE()
         or expression.FALSE()
         or expression.THIS()
-        or expression.SUPER()
     ):
         return expression.getText()
+    elif expression.SUPER():
+        return "this->super"
     elif new and id:
         return f"({id.getText()} *)(malloc(sizeof({id.getText()})))"
     elif new and len_exps == 1:
         return f"(IntArray *)(malloc(sizeof(IntArray) + (sizeof(int) * {generate_expression_code(exps[0])})))"
     elif id and lpar:
         exps = [generate_expression_code(exp) for exp in exps]
-        exps.insert(0,'this')
-        return f"this->{expression.identifier().getText()}( {','.join(exps)} )"
+        exps.insert(0, "this")
+        return f"this->{id.getText()}( {','.join(exps)} )"
     elif lpar and len_exps == 1:
         return f"( {generate_expression_code(exps[0])} )"
     elif id:
@@ -108,6 +127,7 @@ def generate_expression_code(expression) -> str:
     # print(f"Expression type: {type(expression)}")
     # print(f"Generating code for expression: {expression.getText()}")
     # print(Trees.toStringTree(expression, None, MiniJavaParser))
+    # print()
     # print()
 
     if isinstance(expression, MiniJavaParser.ExpressionContext):

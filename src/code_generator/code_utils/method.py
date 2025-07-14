@@ -3,13 +3,13 @@ from ...semantic.MiniJavaSemanticAnalyzer import (
     ClassInfo,
     MethodSignature,
 )
+from . import expression, statement
 from ...parser.MiniJavaParser import MiniJavaParser
 from ..text_utils import TextBuffer
 from ..convert_utils import get_c_type, get_c_method_name
 from .expression import generate_expression_code
 from .statement import generate_method_body_statements_code
 from typing import Tuple
-
 
 def generate_method_body_code(
     class_info: ClassInfo,
@@ -75,6 +75,14 @@ def generate_method_code(
         class_table,
         buffer,
     ]
+    expression.current_class_name = class_name
+    expression.current_method_ctx = method_ctx
+    expression.current_method_name = method_name
+    expression.current_method_sig = method_sig
+    statement.current_class_name = class_name
+    statement.current_method_ctx = method_ctx
+    statement.current_method_name = method_name
+    statement.current_method_sig = method_sig
 
     buffer.write_line(f"// Method {method_name} of class {class_info.name}")
     generate_mothod_header_code(*params)

@@ -1,10 +1,30 @@
 from ..text_utils import TextBuffer
 from ...parser.MiniJavaParser import MiniJavaParser
-from .expression import generate_expression_code
+from .expression import (
+    generate_expression_code,
+    find_method_symbol_in_class,
+    find_symbol_in_current_method,
+    resolve_id,
+)
 from ..convert_utils import C_TYPES, get_c_type, get_c_method_name
 from ...semantic.MiniJavaSemanticAnalyzer import Type
 from antlr4.tree.Trees import Trees
-from ...semantic.MiniJavaSemanticAnalyzer import ClassInfo
+from ...semantic.MiniJavaSemanticAnalyzer import (
+    ClassInfo,
+    SymbolTable,
+    MethodSignature,
+    VariableSymbol,
+    MethodSymbol,
+)
+from typing import Tuple
+
+symbolTable: SymbolTable = None
+class_table: dict[str, ClassInfo] = None
+methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]] = None
+current_class_name: str = None
+current_method_name: str = None
+current_method_ctx: MiniJavaParser.MethodDeclarationContext = None
+current_method_sig: MethodSignature = None
 
 
 def generate_var_declaration_statement_code(
@@ -87,6 +107,7 @@ def generate_assignment_statement_code(
 ):
     id = generate_expression_code(ctx.identifier(0))
     expr0 = generate_expression_code(ctx.expression(0))
+
     if ctx.miniType():
         mini_type = Type(ctx.miniType().getText())
         c_mini_type = get_c_type(mini_type)
@@ -95,7 +116,6 @@ def generate_assignment_statement_code(
             generate_initialize_class_code(mini_type, id, class_table, buffer)
         elif mini_type.name == "int[]":
             generate_initialize_array_code(id, expr0, buffer)
-
     elif ctx.LBRACK():
         expr1 = generate_expression_code(ctx.expression(1))
         buffer.write_line(f"{id}[{expr0}] = {expr1};")
@@ -214,9 +234,11 @@ def generate_statement_code(
     class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
+    # print("+++===+++===+++===+++===+++===+++===+++===")
     # print(f"Statement type: {type(ctx)}")
-    # print(f"Generating code for Statement: {ctx.getText()}")
+    print(f"Generating code for Statement: {ctx.getText()}")
     # print(Trees.toStringTree(ctx, None, MiniJavaParser))
+    # print("+++===+++===+++===+++===+++===+++===+++===")
     # print()
 
     # Block statement: { ... }
