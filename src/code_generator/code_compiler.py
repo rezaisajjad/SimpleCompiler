@@ -18,6 +18,7 @@ def compile(analyzer: MiniJavaSemanticAnalyzer) -> str:
     expression.symbolTable = analyzer.symbolTable
     expression.class_table = analyzer.class_table
     expression.methods = analyzer.methods
+    expression.symbol_table = analyzer.symbolTable
     statement.symbolTable = analyzer.symbolTable
     statement.class_table = analyzer.class_table
     statement.methods = analyzer.methods

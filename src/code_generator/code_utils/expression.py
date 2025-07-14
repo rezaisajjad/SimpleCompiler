@@ -7,6 +7,7 @@ from ...semantic.Symtab import (
     ClassInfo,
     MethodSignature,
     VariableSymbol,
+    ClassSymbol,
 )
 from antlr4.tree.Trees import Trees
 from typing import Tuple
@@ -16,11 +17,19 @@ counter = 0
 symbolTable: SymbolTable = None
 class_table: dict[str, ClassInfo] = None
 methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]] = None
+symbol_table: SymbolTable = None
 current_class_name: str = None
 current_method_name: str = None
 current_method_ctx: MiniJavaParser.MethodDeclarationContext = None
 current_method_sig: MethodSignature = None
 
+def get_type_by_symbol(id, method_name):
+    global symbol_table
+    scope: Scope = symbol_table.scopes[symbol_table]
+    symbs: list[VariableSymbol | MethodSymbol | ClassSymbol] = scope.symbols
+    for sym in symbs:
+        if isinstance(sym, VariableSymbol) and sym.name == id:
+            return sym.type.name
 
 def generate_expression_context_code(
     expression: MiniJavaParser.ExpressionContext,
@@ -117,10 +126,10 @@ def generate_primary_expression_code(
 
     exps = [generate_expression_code(p) for p in postfixs]
     exps.insert(0, generate_expression_code(base_exp))
-    print(
-        f"generate_primary_expression_code({expression.getText()}) :::",
-        exps,
-    )
+    # print(
+    #     f"generate_primary_expression_code({expression.getText()}) :::",
+    #     exps,
+    # )
     return "".join(exps)
 
 
@@ -180,18 +189,18 @@ def resolve_identifier(
 ):
     method_scope: Scope = symbolTable.scopes[current_method_name]
     symbols = [s.name for s in method_scope.symbols]
-    print(f"resolve_identifier1({id}, {current_class_name}) :::", symbols)
+    # print(f"resolve_identifier1({id}, {current_class_name}) :::", symbols)
     if id in symbols:
         return id
     global class_table
     current_class: ClassInfo = class_table[current_class_name]
     while current_class:
         symbols = current_class.fields.keys()
-        print(f"resolve_identifier2({id}, {current_class_name}) :::", symbols)
+        # print(f"resolve_identifier2({id}, {current_class_name}) :::", symbols)
         if id in symbols:
             break
         symbols = current_class.methods.keys()
-        print(f"resolve_identifier3({id}, {current_class_name}) :::", symbols)
+        # print(f"resolve_identifier3({id}, {current_class_name}) :::", symbols)
         if id in symbols:
             break
         prefix += "->super"

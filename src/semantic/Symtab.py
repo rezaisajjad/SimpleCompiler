@@ -100,7 +100,7 @@ class ClassSymbol(Symbol):
         super(ClassSymbol, self).__init__(name, kind)
         self.super_class = super_class
         self.fields = []  # variables
-        self.methods = [MethodSymbol]
+        self.methods:list[MethodSymbol] = []
 
     def __str__(self):
         fields = ""
