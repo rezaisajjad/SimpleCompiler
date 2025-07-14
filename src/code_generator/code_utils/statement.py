@@ -2,9 +2,9 @@ from ..text_utils import TextBuffer
 from ...parser.MiniJavaParser import MiniJavaParser
 from .expression import (
     generate_expression_code,
-    find_method_symbol_in_class,
-    find_symbol_in_current_method,
-    resolve_id,
+    # find_method_symbol_in_class,
+    # find_symbol_in_current_method,
+    # resolve_id,
 )
 from ..convert_utils import C_TYPES, get_c_type, get_c_method_name
 from ...semantic.MiniJavaSemanticAnalyzer import Type
@@ -18,6 +18,7 @@ from ...semantic.MiniJavaSemanticAnalyzer import (
 )
 from typing import Tuple
 
+counter = 1
 symbolTable: SymbolTable = None
 class_table: dict[str, ClassInfo] = None
 methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]] = None
@@ -150,6 +151,10 @@ def generate_for_statement_code(
     class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
+    global counter
+    counter += 1
+    _counter = counter
+
     init = (
         generate_expression_code(ctx.identifier(0))
         + " = "
@@ -157,17 +162,23 @@ def generate_for_statement_code(
         if ctx.identifier(0)
         else ""
     )
-    cond = generate_expression_code(ctx.expression(0)) if ctx.expression(0) else ""
+    cond = generate_expression_code(ctx.expression(1)) if ctx.expression(1) else ""
     incr = (
         generate_expression_code(ctx.identifier(1))
         + " = "
-        + generate_expression_code(ctx.expression(1))
+        + generate_expression_code(ctx.expression(2))
         if ctx.identifier(1)
         else ""
     )
-    buffer.write(f"for ({init}; {cond}; {incr})")
-    generate_statement_code(ctx.statement(0), class_info, class_table, buffer)
 
+    buffer.write_line(f'{init};')
+    buffer.write_line(f"for_start_{_counter}:;")
+    buffer.write_line(f"if (!({cond}))")
+    buffer.write_line(f"goto for_end_{_counter};")
+    generate_statement_code(ctx.statement(0), class_info, class_table, buffer)
+    buffer.write_line(f'{incr};')
+    buffer.write_line(f"goto for_start_{_counter};")
+    buffer.write_line(f"for_end_{_counter}:;")
 
 def generate_do_while_statement_code(
     ctx: MiniJavaParser.StatementContext,
@@ -175,12 +186,15 @@ def generate_do_while_statement_code(
     class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
-    buffer.write("do ")
-    buffer.write("{")
-    generate_statement_code(ctx.statement(0), class_info, class_table)
-    buffer.write("}")
+    global counter
+    counter += 1
+    _counter = counter
+
+    buffer.write(f"do_start_{_counter}:;")
+    generate_statement_code(ctx.statement(0), class_info, class_table, buffer)
     cond = generate_expression_code(ctx.expression(0))
-    buffer.write(f"while ({cond});")
+    buffer.write(f"if ({cond})")
+    buffer.write(f"goto do_start_{_counter};")
 
 
 def generate_while_statement_code(
@@ -189,11 +203,17 @@ def generate_while_statement_code(
     class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
+    global counter
+    counter += 1
+    _counter = counter
+
     cond = generate_expression_code(ctx.expression(0))
-    buffer.write_line(f"while ({cond})")
-    buffer.write_line("{")
+    buffer.write_line(f"do_start_{_counter}:;")
+    buffer.write_line(f"if (!({cond}))")
+    buffer.write_line(f"goto do_end_{_counter};")
     generate_statement_code(ctx.statement(0), class_info, class_table, buffer)
-    buffer.write_line("}")
+    buffer.write_line(f"goto do_start_{_counter};")
+    buffer.write_line(f"do_end_{_counter}:;")
 
 
 def generate_if_statement_code(
@@ -202,18 +222,23 @@ def generate_if_statement_code(
     class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
+    global counter
+    counter += 1
+    _counter = counter
+
     cond = generate_expression_code(ctx.expression(0))
-    buffer.write_line(f"if ({cond})")
-    buffer.write_line("{")
+    buffer.write_line(f"if (!({cond}))")
+    buffer.write_line(f"goto else_start_{_counter};")
     generate_statement_code(ctx.statement(0), class_info, class_table, buffer)
-    buffer.write_line("}")
+    buffer.write_line(f"goto if_end_{_counter};")
+    buffer.write_line(f"else_start_{_counter}:;")
     if ctx.ELSE():
-        buffer.write("else ")
         (
             generate_statement_code(ctx.statement(1), class_info, class_table, buffer)
             if ctx.ELSE()
             else ""
         )
+    buffer.write_line(f"if_end_{_counter}:;")
 
 
 def generate_between_brace_statement_code(
@@ -234,12 +259,12 @@ def generate_statement_code(
     class_table: dict[str, ClassInfo],
     buffer: TextBuffer,
 ):
-    # print("+++===+++===+++===+++===+++===+++===+++===")
+    print("+++===+++===+++===+++===+++===+++===+++===")
     # print(f"Statement type: {type(ctx)}")
     print(f"Generating code for Statement: {ctx.getText()}")
-    # print(Trees.toStringTree(ctx, None, MiniJavaParser))
-    # print("+++===+++===+++===+++===+++===+++===+++===")
-    # print()
+    print(Trees.toStringTree(ctx, None, MiniJavaParser))
+    print("+++===+++===+++===+++===+++===+++===+++===")
+    print()
 
     # Block statement: { ... }
     if ctx.LBRACE():

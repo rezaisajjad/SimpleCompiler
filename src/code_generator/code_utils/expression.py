@@ -2,6 +2,7 @@ import antlr4
 from ...parser.MiniJavaParser import MiniJavaParser
 from ...semantic.Symtab import (
     MethodSymbol,
+    Scope,
     SymbolTable,
     ClassInfo,
     MethodSignature,
@@ -11,6 +12,7 @@ from antlr4.tree.Trees import Trees
 from typing import Tuple
 import re
 
+counter = 0
 symbolTable: SymbolTable = None
 class_table: dict[str, ClassInfo] = None
 methods: list[Tuple[ClassInfo, MiniJavaParser.MethodDeclarationContext]] = None
@@ -67,8 +69,58 @@ def generate_unary_expression_code(expression: MiniJavaParser.UnaryExpressionCon
 def generate_primary_expression_code(
     expression: MiniJavaParser.PrimaryExpressionContext,
 ):
-    exps = [generate_expression_code(p) for p in expression.postfix()]
-    exps.insert(0, generate_expression_code(expression.baseExpression()))
+    # Temp = expression.getText()
+    # global current_class_name, current_method_name, symbolTable
+    postfixs: list[MiniJavaParser.PostfixContext] = expression.postfix()
+    base_exp: MiniJavaParser.BaseExpressionContext = expression.baseExpression()
+
+    # class_scope = current_class_name
+    # method_scope = current_method_name
+    # if base_exp.identifier():
+    #     id = base_exp.identifier().getText()
+    #     sc: str = None
+    #     for s in symbolTable.scopes[current_method_name].symbols:
+    #         if s.name == id:
+    #             sc = s.type.name
+    #     print(
+    #         f"generate_primary_expression_code_scopes({sc}) ::: {0}",
+    #     )
+    #     if base_exp.LPAREN() and base_exp.RPAREN():
+    #         if isinstance(sc, MethodSignature):
+    #             class_scope = sc.return_type
+    #     else:
+    #         if isinstance(sc, ClassInfo):
+    #             class_scope = sc.name
+    #         # for s in symbolTable.scopes[current_method_name].symbols:
+    #         #     if s.name == id:
+    #         #         class_scope = s.type
+    # print(
+    #     f"generate_primary_expression_code_scopes({class_scope}) ::: {0}",
+    # )
+    # exps = [generate_expression_code(base_exp)]
+    # for pf in postfixs:
+    #     id = pf.identifier().getText()
+    #     if pf.LPAREN() and id and pf.RPAREN():
+    #         exps.append(
+    #             resolve_identifier(
+    #                 id, current_class_name=class_scope, current_method_name=method_scope
+    #             )
+    #         )
+    #     elif id:
+    #         exps.append(
+    #             resolve_identifier(
+    #                 id, current_class_name=class_scope, current_method_name=method_scope
+    #             )
+    #         )
+    #     else:
+    #         break
+
+    exps = [generate_expression_code(p) for p in postfixs]
+    exps.insert(0, generate_expression_code(base_exp))
+    print(
+        f"generate_primary_expression_code({expression.getText()}) :::",
+        exps,
+    )
     return "".join(exps)
 
 
@@ -119,8 +171,43 @@ def generate_postfix_context_code(expression: MiniJavaParser.PostfixContext):
         return f"->{id.getText()}"
 
 
+def resolve_identifier(
+    id,
+    prefix="this",
+    current_class_name=None,
+    current_method_name=None,
+    suffix=True,
+):
+    method_scope: Scope = symbolTable.scopes[current_method_name]
+    symbols = [s.name for s in method_scope.symbols]
+    print(f"resolve_identifier1({id}, {current_class_name}) :::", symbols)
+    if id in symbols:
+        return id
+    global class_table
+    current_class: ClassInfo = class_table[current_class_name]
+    while current_class:
+        symbols = current_class.fields.keys()
+        print(f"resolve_identifier2({id}, {current_class_name}) :::", symbols)
+        if id in symbols:
+            break
+        symbols = current_class.methods.keys()
+        print(f"resolve_identifier3({id}, {current_class_name}) :::", symbols)
+        if id in symbols:
+            break
+        prefix += "->super"
+        current_class = current_class.super_class
+    if suffix:
+        return prefix + "->" + id
+    return prefix + id
+
+
 def generate_identifier_context_code(expression: MiniJavaParser.IdentifierContext):
-    return expression.getText()
+    global current_class_name, current_method_name
+    return resolve_identifier(
+        expression.getText(),
+        current_class_name=current_class_name,
+        current_method_name=current_method_name,
+    )
 
 
 def generate_expression_code(expression) -> str:
